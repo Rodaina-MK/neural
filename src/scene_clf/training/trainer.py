@@ -380,7 +380,7 @@ class Trainer:
         self.history = state["history"]
         self.best_val_acc = state["best_val_acc"]
         self._epochs_without_improvement = state["epochs_without_improvement"]
-        torch.set_rng_state(state["torch_rng"])
+        torch.set_rng_state(state["torch_rng"].cpu())
         _np.random.set_state(state["np_rng"])
         _random.setstate(state["py_rng"])
         if self.scaler is not None and "scaler_state" in state:

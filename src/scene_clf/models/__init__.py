@@ -7,6 +7,7 @@ from typing import Callable, Dict
 from ..config import ModelConfig
 from .base import ImageClassifier
 from .simple_cnn import SimpleCNN
+from .residual_cnn import ResidualCNN
 from .vgg_style import VGGStyleCNN
 from .vit_scratch import ViTScratch
 from .mobilenet_se import MobileNetSE
@@ -47,6 +48,7 @@ def _build_mobilenet_se(cfg: ModelConfig) -> ImageClassifier:
 
 MODEL_REGISTRY: Dict[str, Callable[[ModelConfig], ImageClassifier]] = {
     "simple_cnn": _build_scratch(SimpleCNN),
+    "residual_cnn": _build_scratch(ResidualCNN),
     "vgg_style": _build_scratch(VGGStyleCNN),
     "vit_scratch": _build_vit_scratch,
     "mobilenet_se": _build_mobilenet_se,

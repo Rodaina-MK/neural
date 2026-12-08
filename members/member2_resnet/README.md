@@ -1,6 +1,92 @@
 # Member 2 — ResNet-style Network (Model 2, From Scratch)
 
-1. Add your residual network class in `src/scene_clf/models/residual_cnn.py` (inheriting `ImageClassifier`, layers built from scratch).
-2. Register it in `src/scene_clf/models/__init__.py` (`MODEL_REGISTRY["residual_cnn"] = ...`).
-3. Add your config in `configs/residual_cnn.json` pointing to `"split_csv": "shared/split.csv"` and `"out_dir": "members/member2_resnet/runs"`.
-4. Train & export using `pipelines/02_train.py` and `pipelines/03_evaluate_and_export.py` into `members/member2_resnet/outputs/`.
+## Architecture
+
+`ResidualCNN` uses a 3x3 convolutional stem followed by four stages. Each stage
+has two residual blocks, each containing two 3x3 convolutions with batch
+normalization. Stage widths grow from 32 to 64, 128, and 256 channels; the
+first block of stages 2-4 downsamples by two. Identity shortcuts are used
+when input and output shapes match; otherwise a 1x1 convolution projects the
+skip path. Adaptive average pooling and a linear layer produce the 11 class
+logits.
+
+The skip path lets signals and gradients pass directly across both
+convolutions. This gives each block the option to learn a residual correction
+to its input rather than a complete mapping, which can make deeper networks
+easier to optimize and reduce degradation from vanishing gradients.
+
+## Training setup
+
+`configs/residual_cnn.json` uses the shared 80/20 split and 224-pixel inputs.
+Training used batch size 16 to fit the local 4 GB Quadro P1000, AdamW at
+0.001, cosine annealing, weight decay 0.0001, and 40 epochs. It shares the
+baseline's split, seed, optimizer, learning rate, scheduler, weight decay, and
+epoch budget, but uses a smaller batch (the baseline used 64).
+
+Train and export from the repository root:
+
+```powershell
+python pipelines/02_train.py --config configs/residual_cnn.json
+python pipelines/03_evaluate_and_export.py `
+  --config configs/residual_cnn.json `
+  --checkpoint members/member2_resnet/runs/best.pt `
+  --out-dir members/member2_resnet/outputs
+```
+
+The training pipeline writes the selected checkpoint and history under
+`members/member2_resnet/runs`; the evaluation pipeline writes validation
+metrics and prediction exports under `members/member2_resnet/outputs`.
+
+## Results
+
+The full 224-pixel run completed 40 epochs on the local Quadro P1000 using
+batch size 16. Best validation accuracy was 96.17% at epoch 39; epoch 40
+finished at 96.04%. Evaluation of the best checkpoint exported validation and
+test probabilities plus a submission file. A separate 112-pixel, batch-32
+five-epoch quick run reached 81.23%; it is exploratory and not used in the
+comparison below.
+
+| Model / run | Input size | Batch size | Validation split | Best validation accuracy | Best epoch |
+|---|---:|---:|---:|---:|---:|
+| VGG-style baseline | 224px | 64 | 80/20 | 92.68% | 38 |
+| ResidualCNN full run | 224px | 16 | 80/20 | 96.17% | 39 |
+| ResidualCNN quick run | 112px | 32 | 80/20 | 81.23% | 5 |
+
+The full ResNet score is 3.49 percentage points above the reported baseline
+on the same validation split and image resolution. This is not a perfectly
+controlled architecture-only comparison because the ResNet used batch size
+16 while the baseline used 64; training dynamics can vary with batch size.
+
+## Hyperparameter experiments
+
+The tuning configs all keep `shared/split.csv` (the existing 80/20 split),
+224-pixel inputs, batch size 16, seed 42, model architecture, augmentation,
+cosine scheduler, and 40-epoch/early-stopping policy fixed. Each config writes
+to its own run directory. The AdamW run at learning rate 0.001 is the existing
+full run above and acts as the control.
+
+| Config | Optimizer | Learning rate | Weight decay | Purpose |
+|---|---|---:|---:|---|
+| `residual_cnn.json` | AdamW | 0.001 | 0.0001 | Existing control |
+| `residual_cnn_adamw_lr0005.json` | AdamW | 0.0005 | 0.0001 | Test a smaller step size |
+| `residual_cnn_adamw_lr002.json` | AdamW | 0.002 | 0.0001 | Test a larger step size |
+| `residual_cnn_adamw_wd0005.json` | AdamW | 0.001 | 0.0005 | Test stronger regularization |
+| `residual_cnn_sgd.json` | SGD, momentum 0.9 | 0.01 | 0.0001 | Compare optimizer |
+
+Run each experiment independently from the repository root:
+
+```powershell
+python pipelines/02_train.py --config configs/residual_cnn_adamw_lr0005.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_lr002.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_wd0005.json
+python pipelines/02_train.py --config configs/residual_cnn_sgd.json
+```
+
+The SGD run already has a saved two-epoch checkpoint in
+`members/member2_resnet/runs_sgd`; continue it with `--resume` rather than
+restarting. Compare best validation accuracy and loss, best epoch, and
+training history. The runs use the same split, so validation results are
+directly comparable; differences in optimizer, learning rate, or weight decay
+are the intended variables. The completed 96.17% AdamW control is the
+reference result; alternative settings should only be described as better if
+their full runs improve on that score.
