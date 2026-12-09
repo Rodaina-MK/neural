@@ -73,6 +73,7 @@ full run above and acts as the control.
 | `residual_cnn_adamw_wd0005.json` | AdamW | 0.001 | 0.0005 | Test stronger regularization |
 | `residual_cnn_adamw_wd001.json` | AdamW | 0.001 | 0.001 | Test stronger regularization |
 | `residual_cnn_adamw_wd002.json` | AdamW | 0.001 | 0.002 | Test stronger regularization |
+| `residual_cnn_adamw_wd005.json` | AdamW | 0.001 | 0.05 | Test much stronger regularization |
 | `residual_cnn_sgd.json` | SGD, momentum 0.9 | 0.01 | 0.0001 | Compare optimizer |
 | `residual_cnn_adamw_onecycle.json` | AdamW | 0.01 max | 0.0001 | Compare OneCycle schedule with SGD settings |
 
@@ -84,9 +85,18 @@ python pipelines/02_train.py --config configs/residual_cnn_adamw_lr002.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_wd0005.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_wd001.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_wd002.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_wd005.json
 python pipelines/02_train.py --config configs/residual_cnn_sgd.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle.json
 ```
+
+For the 40-epoch cosine schedule, 574 batches per epoch, and base learning
+rate 0.001, AdamW's decoupled weight-decay multiplier alone is approximately
+0.988 at `weight_decay=0.001` (about 1.2% cumulative shrink) and 0.555 at
+`weight_decay=0.05` (about 44.5% cumulative shrink). These are schedule-based
+estimates that ignore gradient updates and early stopping; they explain why
+0.05 is a much stronger regularization test than a 15-25% shrink target would
+suggest.
 
 The OneCycle configuration keeps the SGD experiment's split, architecture,
 batch size, seed, epoch budget, weight decay, and learning-rate maximum, while
