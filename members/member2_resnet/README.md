@@ -71,7 +71,10 @@ full run above and acts as the control.
 | `residual_cnn_adamw_lr0005.json` | AdamW | 0.0005 | 0.0001 | Test a smaller step size |
 | `residual_cnn_adamw_lr002.json` | AdamW | 0.002 | 0.0001 | Test a larger step size |
 | `residual_cnn_adamw_wd0005.json` | AdamW | 0.001 | 0.0005 | Test stronger regularization |
+| `residual_cnn_adamw_wd001.json` | AdamW | 0.001 | 0.001 | Test stronger regularization |
+| `residual_cnn_adamw_wd002.json` | AdamW | 0.001 | 0.002 | Test stronger regularization |
 | `residual_cnn_sgd.json` | SGD, momentum 0.9 | 0.01 | 0.0001 | Compare optimizer |
+| `residual_cnn_adamw_onecycle.json` | AdamW | 0.01 max | 0.0001 | Compare OneCycle schedule with SGD settings |
 
 Run each experiment independently from the repository root:
 
@@ -79,8 +82,19 @@ Run each experiment independently from the repository root:
 python pipelines/02_train.py --config configs/residual_cnn_adamw_lr0005.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_lr002.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_wd0005.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_wd001.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_wd002.json
 python pipelines/02_train.py --config configs/residual_cnn_sgd.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle.json
 ```
+
+The OneCycle configuration keeps the SGD experiment's split, architecture,
+batch size, seed, epoch budget, weight decay, and learning-rate maximum, while
+using AdamW and a per-batch OneCycle schedule. Its `lr` value (0.01) is the
+OneCycle peak learning rate; OneCycle starts lower and anneals after the peak.
+This is a deliberately controlled optimizer/scheduler comparison, but 0.01
+may be aggressive for AdamW, so inspect its training and validation losses
+for instability before treating it as a candidate.
 
 The SGD run already has a saved two-epoch checkpoint in
 `members/member2_resnet/runs_sgd`; continue it with `--resume` rather than
