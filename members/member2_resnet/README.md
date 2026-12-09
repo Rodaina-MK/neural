@@ -19,23 +19,29 @@ easier to optimize and reduce degradation from vanishing gradients.
 
 `configs/residual_cnn.json` uses the shared 80/20 split and 224-pixel inputs.
 Training used batch size 16 to fit the local 4 GB Quadro P1000, AdamW at
-0.001, cosine annealing, weight decay 0.0001, and 40 epochs. It shares the
-baseline's split, seed, optimizer, learning rate, scheduler, weight decay, and
-epoch budget, but uses a smaller batch (the baseline used 64).
+0.001, cosine annealing, weight decay 0.0001, and 40 epochs. For a direct
+batch-size-matched comparison with the VGG 80/20 baseline, use
+`configs/residual_cnn_baseline_comparison.json`; it uses batch size 64 and
+otherwise matches the baseline's training settings.
 
 Train and export from the repository root:
 
 ```powershell
 python pipelines/02_train.py --config configs/residual_cnn.json
+python pipelines/02_train.py --config configs/residual_cnn_baseline_comparison.json
 python pipelines/03_evaluate_and_export.py `
   --config configs/residual_cnn.json `
   --checkpoint members/member2_resnet/runs/best.pt `
   --out-dir members/member2_resnet/outputs
+python pipelines/03_evaluate_and_export.py `
+  --config configs/residual_cnn_baseline_comparison.json `
+  --checkpoint members/member2_resnet/runs/baseline_comparison_batch64/best.pt `
+  --out-dir members/member2_resnet/outputs/baseline_comparison_batch64
 ```
 
-The training pipeline writes the selected checkpoint and history under
-`members/member2_resnet/runs`; the evaluation pipeline writes validation
-metrics and prediction exports under `members/member2_resnet/outputs`.
+The training pipeline writes the selected checkpoint and history under the
+configured `out_dir`; the evaluation pipeline writes validation metrics and
+prediction exports under the configured output directory.
 
 ## Results
 
@@ -50,12 +56,13 @@ comparison below.
 |---|---:|---:|---:|---:|---:|
 | VGG-style baseline | 224px | 64 | 80/20 | 92.68% | 38 |
 | ResidualCNN full run | 224px | 16 | 80/20 | 96.17% | 39 |
+| ResidualCNN batch-matched comparison | 224px | 64 | 80/20 | Pending | — |
 | ResidualCNN quick run | 112px | 32 | 80/20 | 81.23% | 5 |
 
 The full ResNet score is 3.49 percentage points above the reported baseline
-on the same validation split and image resolution. This is not a perfectly
-controlled architecture-only comparison because the ResNet used batch size
-16 while the baseline used 64; training dynamics can vary with batch size.
+on the same validation split and image resolution, but this comparison is
+confounded by batch size (16 versus 64). The batch-matched comparison config
+controls that difference; its result is pending.
 
 ## Hyperparameter experiments
 
