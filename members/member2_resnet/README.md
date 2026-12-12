@@ -90,6 +90,9 @@ learning rate 0.001 is the existing full run above and acts as the control.
 | `residual_cnn_sgd.json` | SGD, momentum 0.9 | 0.01 | 0.0001 | Compare optimizer |
 | `residual_cnn_adamw_onecycle.json` | AdamW | 0.01 max | 0.0001 | Compare OneCycle schedule with SGD settings |
 | `residual_cnn_adamw_onecycle_baseline_comparison.json` | AdamW | 0.001 max | 0.0001 | Compare OneCycle against the VGG baseline settings |
+| `residual_cnn_adamw_onecycle_long.json` | AdamW | 0.01 max | 0.0001 | 80 epochs, dropout 0.1, label smoothing 0.1 |
+| `residual_cnn_adamw_onecycle_wide48.json` | AdamW | 0.01 max | 0.0001 | 60 epochs, 48 base channels, dropout 0.1, label smoothing 0.1 |
+| `residual_cnn_adamw_onecycle_lr005_s123.json` | AdamW | 0.005 max | 0.0001 | 80 epochs, seed 123, dropout 0.1, label smoothing 0.1 |
 
 Run each experiment independently from the repository root:
 
@@ -103,7 +106,17 @@ python pipelines/02_train.py --config configs/residual_cnn_adamw_wd005.json
 python pipelines/02_train.py --config configs/residual_cnn_sgd.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle_baseline_comparison.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle_long.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle_wide48.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle_lr005_s123.json
 ```
+
+For the extended OneCycle experiments, run `residual_cnn_adamw_onecycle_long`
+first, then `residual_cnn_adamw_onecycle_wide48`, and finally
+`residual_cnn_adamw_onecycle_lr005_s123` if time allows. They all use
+`shared/split.csv` and write checkpoints to separate run directories. Export
+each checkpoint with `pipelines/03_evaluate_and_export.py` before using its
+validation/test probabilities in the ensemble.
 
 For the 40-epoch cosine schedule, 574 batches per epoch, and base learning
 rate 0.001, AdamW's decoupled weight-decay multiplier alone is approximately
