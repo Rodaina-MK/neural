@@ -29,6 +29,7 @@ Train and export from the repository root:
 ```powershell
 python pipelines/02_train.py --config configs/residual_cnn.json
 python pipelines/02_train.py --config configs/residual_cnn_baseline_comparison.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle_baseline_comparison.json
 python pipelines/03_evaluate_and_export.py `
   --config configs/residual_cnn.json `
   --checkpoint members/member2_resnet/runs/best.pt `
@@ -37,6 +38,10 @@ python pipelines/03_evaluate_and_export.py `
   --config configs/residual_cnn_baseline_comparison.json `
   --checkpoint members/member2_resnet/runs/baseline_comparison_batch64/best.pt `
   --out-dir members/member2_resnet/outputs/baseline_comparison_batch64
+python pipelines/03_evaluate_and_export.py `
+  --config configs/residual_cnn_adamw_onecycle_baseline_comparison.json `
+  --checkpoint members/member2_resnet/runs_adamw_onecycle_baseline_batch64/best.pt `
+  --out-dir members/member2_resnet/outputs/onecycle_baseline_comparison_batch64
 ```
 
 The training pipeline writes the selected checkpoint and history under the
@@ -57,20 +62,21 @@ comparison below.
 | VGG-style baseline | 224px | 64 | 80/20 | 92.68% | 38 |
 | ResidualCNN full run | 224px | 16 | 80/20 | 96.17% | 39 |
 | ResidualCNN batch-matched comparison | 224px | 64 | 80/20 | Pending | — |
+| ResidualCNN OneCycle baseline comparison | 224px | 64 | 80/20 | Pending | — |
 | ResidualCNN quick run | 112px | 32 | 80/20 | 81.23% | 5 |
 
 The full ResNet score is 3.49 percentage points above the reported baseline
 on the same validation split and image resolution, but this comparison is
-confounded by batch size (16 versus 64). The batch-matched comparison config
-controls that difference; its result is pending.
+confounded by batch size (16 versus 64). The batch-64 comparison configs
+control that difference; their results are pending.
 
 ## Hyperparameter experiments
 
-The tuning configs all keep `shared/split.csv` (the existing 80/20 split),
-224-pixel inputs, batch size 16, seed 42, model architecture, augmentation,
-cosine scheduler, and 40-epoch/early-stopping policy fixed. Each config writes
-to its own run directory. The AdamW run at learning rate 0.001 is the existing
-full run above and acts as the control.
+The tuning configs keep the 80/20 split, 224-pixel inputs, seed 42, model
+architecture, augmentation, and 40-epoch/early-stopping policy fixed. Most
+use batch size 16 and cosine scheduling; the baseline-comparison configs use
+batch size 64. Each config writes to its own run directory. The AdamW run at
+learning rate 0.001 is the existing full run above and acts as the control.
 
 | Config | Optimizer | Learning rate | Weight decay | Purpose |
 |---|---|---:|---:|---|
@@ -83,6 +89,7 @@ full run above and acts as the control.
 | `residual_cnn_adamw_wd005.json` | AdamW | 0.001 | 0.05 | Test much stronger regularization |
 | `residual_cnn_sgd.json` | SGD, momentum 0.9 | 0.01 | 0.0001 | Compare optimizer |
 | `residual_cnn_adamw_onecycle.json` | AdamW | 0.01 max | 0.0001 | Compare OneCycle schedule with SGD settings |
+| `residual_cnn_adamw_onecycle_baseline_comparison.json` | AdamW | 0.001 max | 0.0001 | Compare OneCycle against the VGG baseline settings |
 
 Run each experiment independently from the repository root:
 
@@ -95,6 +102,7 @@ python pipelines/02_train.py --config configs/residual_cnn_adamw_wd002.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_wd005.json
 python pipelines/02_train.py --config configs/residual_cnn_sgd.json
 python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle.json
+python pipelines/02_train.py --config configs/residual_cnn_adamw_onecycle_baseline_comparison.json
 ```
 
 For the 40-epoch cosine schedule, 574 batches per epoch, and base learning
@@ -112,6 +120,11 @@ OneCycle peak learning rate; OneCycle starts lower and anneals after the peak.
 This is a deliberately controlled optimizer/scheduler comparison, but 0.01
 may be aggressive for AdamW, so inspect its training and validation losses
 for instability before treating it as a candidate.
+
+The batch-64 OneCycle baseline-comparison config matches the VGG baseline's
+data split, batch size, input size, seed, AdamW settings, and epoch policy.
+The scheduler is the intentional difference: OneCycle uses `lr=0.001` as its
+peak learning rate rather than the baseline's cosine schedule.
 
 The SGD run already has a saved two-epoch checkpoint in
 `members/member2_resnet/runs_sgd`; continue it with `--resume` rather than
