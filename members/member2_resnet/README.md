@@ -17,9 +17,9 @@ easier to optimize and reduce degradation from vanishing gradients.
 
 ## Training setup
 
-`configs/residual_cnn.json` uses the shared 80/20 split and 224-pixel inputs.
-Training used batch size 16 to fit the local 4 GB Quadro P1000, AdamW at
-0.001, cosine annealing, weight decay 0.0001, and 40 epochs. For a direct
+`configs/residual_cnn.json` uses the shared 80/20 split, 224-pixel inputs, and
+batch size 64. The historical local Quadro P1000 run used batch size 16,
+AdamW at 0.001, cosine annealing, weight decay 0.0001, and 40 epochs. For a direct
 batch-size-matched comparison with the VGG 80/20 baseline, use
 `configs/residual_cnn_baseline_comparison.json`; it uses batch size 64 and
 otherwise matches the baseline's training settings.
@@ -60,7 +60,7 @@ comparison below.
 | Model / run | Input size | Batch size | Validation split | Best validation accuracy | Best epoch |
 |---|---:|---:|---:|---:|---:|
 | VGG-style baseline | 224px | 64 | 80/20 | 92.68% | 38 |
-| ResidualCNN full run | 224px | 16 | 80/20 | 96.17% | 39 |
+| ResidualCNN full run (historical config used batch 16) | 224px | 16 | 80/20 | 96.17% | 39 |
 | ResidualCNN batch-matched comparison | 224px | 64 | 80/20 | Pending | — |
 | ResidualCNN OneCycle baseline comparison | 224px | 64 | 80/20 | Pending | — |
 | ResidualCNN quick run | 112px | 32 | 80/20 | 81.23% | 5 |
@@ -72,10 +72,10 @@ control that difference; their results are pending.
 
 ## Hyperparameter experiments
 
-The tuning configs keep the 80/20 split, 224-pixel inputs, seed 42, model
-architecture, augmentation, and 40-epoch/early-stopping policy fixed. Most
-use batch size 16 and cosine scheduling; the baseline-comparison configs use
-batch size 64. Each config writes to its own run directory. The AdamW run at
+All `residual_cnn*.json` experiment configs use batch size 64, the shared
+80/20 split where applicable, and 224-pixel inputs. Other settings vary by
+experiment as listed below. Each config writes to its own run directory. The
+historical AdamW run at
 learning rate 0.001 is the existing full run above and acts as the control.
 
 | Config | Optimizer | Learning rate | Weight decay | Purpose |

@@ -3,7 +3,7 @@
     "root": "Data",
     "split_csv": "shared/split.csv",
     "image_size": 224,
-    "batch_size": 16,
+    "batch_size": 64,
     "num_workers": 2,
     "seed": 42,
     "augment": true
